@@ -101,7 +101,9 @@ def _get_read_paths(
             if line.strip() and not line.strip().startswith("#")
         ]
         return paths
-    if kwargs and ("start_line" in kwargs or "end_line" in kwargs):
+    if kwargs and (
+        kwargs.get("start_line") is not None or kwargs.get("end_line") is not None
+    ):
         return []  # lines of a file whose name is missing
     return [Path(".")]
 
@@ -656,11 +658,12 @@ def execute_read(
     # prompt (and in server mode wait up to an hour) in shadow/off, which those
     # modes promise never to do.
 
-    # Parse optional line range from kwargs (single-path only)
+    # Parse optional line range from kwargs (single-path only). Models may send
+    # an explicit null for a bound they leave out.
     start_line = 1
     end_line = None
     if kwargs:
-        if "start_line" in kwargs:
+        if kwargs.get("start_line") is not None:
             try:
                 start_line = int(kwargs["start_line"])
             except ValueError:
@@ -669,7 +672,7 @@ def execute_read(
                     f"Invalid start_line: {kwargs['start_line']!r} (expected integer)",
                 )
                 return
-        if "end_line" in kwargs:
+        if kwargs.get("end_line") is not None:
             try:
                 end_line = int(kwargs["end_line"])
             except ValueError:

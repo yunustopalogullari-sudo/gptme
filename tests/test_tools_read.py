@@ -150,6 +150,29 @@ def test_read_file_start_line_only(tmp_path: Path):
     assert "line 1" not in content
 
 
+@pytest.mark.parametrize(
+    ("start_line", "end_line", "expected"),
+    [(2, None, [2, 3]), (None, 2, [1, 2]), (None, None, [1, 2, 3])],
+)
+def test_read_null_line_bound_means_left_out(
+    tmp_path: Path, start_line, end_line, expected
+):
+    """Models send ``"end_line": null`` for a bound they do not want to set."""
+    path = tmp_path / "test.txt"
+    path.write_text("line 1\nline 2\nline 3\n")
+
+    messages = list(
+        execute_read(
+            None,
+            None,
+            {"path": str(path), "start_line": start_line, "end_line": end_line},
+        )
+    )
+    assert len(messages) == 1
+    content = messages[0].content
+    assert [n for n in (1, 2, 3) if f"line {n}\n" in content] == expected
+
+
 def test_read_start_line_past_the_end_says_so(tmp_path: Path):
     """A range that starts after the last line must not render an empty block."""
     path = tmp_path / "short.txt"
@@ -282,7 +305,10 @@ def test_read_via_kwargs(tmp_path: Path):
     assert "world" in messages[0].content
 
 
-@pytest.mark.parametrize("kwargs", [None, {}, {"path": ""}])
+@pytest.mark.parametrize(
+    "kwargs",
+    [None, {}, {"path": ""}, {"path": None, "start_line": None, "end_line": None}],
+)
 def test_read_without_a_path_lists_the_working_directory(
     tmp_path: Path, monkeypatch, kwargs
 ):
